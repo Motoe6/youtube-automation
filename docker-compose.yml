@@ -1,0 +1,49 @@
+version: "3.8"
+
+services:
+  youtube-automation:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: youtube-automation
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+    env_file:
+      - .env
+    volumes:
+      # Persist data across container restarts
+      - ./data:/app/data
+      - ./.env:/app/.env:ro
+    ports:
+      - "8080:8080"  # For OAuth flow
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: "2.0"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from src.core.database import db; print('OK')"]
+      interval: 300s
+      timeout: 30s
+      retries: 3
+      start_period: 60s
+
+  # Optional: Redis for Celery (if using Celery instead of APScheduler)
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: youtube-redis
+  #   restart: unless-stopped
+  #   ports:
+  #     - "6379:6379"
+  #   volumes:
+  #     - redis_data:/data
+  #   command: redis-server --appendonly yes
+
+# volumes:
+#   redis_data:
